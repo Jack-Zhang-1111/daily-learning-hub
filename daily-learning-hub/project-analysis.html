@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Learning Hub - 技术栈分析</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --orange: #d2991d;
+    --red: #f85149;
+    --purple: #a371f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text);
+    line-height: 1.6; padding: 2rem;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1 {
+    font-size: 2rem; margin-bottom: 0.5rem;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  h2 {
+    font-size: 1.4rem; margin: 2rem 0 1rem;
+    padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+  }
+  h3 { font-size: 1.1rem; color: var(--accent); margin: 1rem 0 0.5rem; }
+  .subtitle { color: var(--muted); margin-bottom: 2rem; }
+
+  /* Stats bar */
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1rem; margin-bottom: 2rem;
+  }
+  .stat {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1.2rem; text-align: center;
+  }
+  .stat-value { font-size: 2rem; font-weight: 700; color: var(--accent); }
+  .stat-label { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; }
+
+  /* Charts */
+  .chart-container { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 1.5rem 0; }
+
+  /* Cards */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1.2rem;
+  }
+  .card-header { font-weight: 600; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem; }
+  .card-header .icon { font-size: 1.2rem; }
+  .badge {
+    display: inline-block; padding: 0.15rem 0.6rem; border-radius: 12px;
+    font-size: 0.75rem; font-weight: 600; margin: 0.15rem;
+  }
+  .badge-blue { background: rgba(88,166,255,0.15); color: var(--accent); }
+  .badge-green { background: rgba(63,185,80,0.15); color: var(--green); }
+  .badge-orange { background: rgba(210,153,29,0.15); color: var(--orange); }
+  .badge-purple { background: rgba(163,113,247,0.15); color: var(--purple); }
+
+  /* Pipeline */
+  .pipeline {
+    display: flex; align-items: center; gap: 0.5rem;
+    flex-wrap: wrap; margin: 1rem 0;
+  }
+  .step {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.8rem 1rem;
+    text-align: center; min-width: 100px; flex: 1;
+  }
+  .step-name { font-weight: 600; font-size: 0.9rem; }
+  .step-desc { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
+  .step-arrow { color: var(--muted); font-size: 1.2rem; font-weight: bold; }
+
+  /* Architecture diagram */
+  .arch-layer {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1rem; margin-bottom: 0.8rem;
+    border-left: 4px solid var(--accent);
+  }
+  .arch-layer .layer-title { font-weight: 600; color: var(--accent); margin-bottom: 0.5rem; }
+  .arch-layer .layer-items { font-size: 0.85rem; color: var(--muted); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+  th, td {
+    text-align: left; padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--border); font-size: 0.85rem;
+  }
+  th { color: var(--muted); font-weight: 600; }
+  td { color: var(--text); }
+
+  /* Score bars */
+  .bar { height: 8px; border-radius: 4px; margin-top: 0.3rem; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+  .bar-fill.green { background: var(--green); }
+  .bar-fill.orange { background: var(--orange); }
+  .bar-fill.blue { background: var(--accent); }
+
+  /* Hotspot markers */
+  .hotspot {
+    position: relative; display: inline-block;
+    padding: 0.3rem 0.6rem; border-radius: 4px;
+    background: rgba(248,81,73,0.1); border: 1px dashed var(--red);
+    cursor: help;
+  }
+  .hotspot:hover::after {
+    content: attr(data-tip);
+    position: absolute; bottom: 120%; left: 50%;
+    transform: translateX(-50%);
+    background: var(--red); color: #fff;
+    padding: 0.4rem 0.8rem; border-radius: 6px;
+    font-size: 0.75rem; white-space: nowrap; z-index: 10;
+  }
+
+  ul { padding-left: 1.5rem; margin: 0.5rem 0; }
+  li { font-size: 0.9rem; margin-bottom: 0.3rem; }
+  code {
+    background: rgba(110,118,129,0.2); padding: 0.1rem 0.4rem;
+    border-radius: 4px; font-size: 0.85em;
+  }
+
+  .file-tree { font-family: 'Consolas', 'Courier New', monospace; font-size: 0.82rem; line-height: 1.8; }
+  .file-tree .dir { color: var(--accent); }
+  .file-tree .file { color: var(--muted); }
+  .file-tree .key-file { color: var(--green); font-weight: bold; }
+
+  .note {
+    background: rgba(210,153,29,0.1); border: 1px solid rgba(210,153,29,0.3);
+    border-radius: 6px; padding: 0.8rem 1rem; margin: 1rem 0;
+    font-size: 0.85rem;
+  }
+  .note strong { color: var(--orange); }
+
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .chart-container { grid-template-columns: 1fr; }
+    body { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Daily Learning Hub</h1>
+<p class="subtitle">跨平台 AI 对话知识整合系统 &mdash; 技术栈全面分析</p>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat">
+    <div class="stat-value">TypeScript</div>
+    <div class="stat-label">主语言</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">Express 5</div>
+    <div class="stat-label">后端框架</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">35+</div>
+    <div class="stat-label">源文件</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">6</div>
+    <div class="stat-label">平台适配器</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">SQLite</div>
+    <div class="stat-label">数据库</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">5</div>
+    <div class="stat-label">处理步骤</div>
+  </div>
+</div>
+
+<!-- ==================== ARCHITECTURE ==================== -->
+<h2>1. 整体架构</h2>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><span class="icon">&#x1F3D7;</span> 技术栈总览</div>
+    <table>
+      <tr><th>类别</th><th>技术选型</th></tr>
+      <tr><td>语言</td><td>TypeScript 6.0</td></tr>
+      <tr><td>运行时</td><td>Node.js (CommonJS)</td></tr>
+      <tr><td>后端框架</td><td><code>express@5.2.1</code></td></tr>
+      <tr><td>数据库</td><td><code>better-sqlite3@12</code> (WAL 模式)</td></tr>
+      <tr><td>LLM</td><td>DeepSeek API (OpenAI 兼容)</td></tr>
+      <tr><td>Embedding</td><td><code>@xenova/transformers</code> + BGE-M3 (本地)</td></tr>
+      <tr><td>输出格式</td><td><code>docx@9.7.1</code> (Word)</td></tr>
+      <tr><td>前端</td><td>Vite + (未详细分析)</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="icon">&#x1F4E6;</span> 三层架构</div>
+    <div class="arch-layer">
+      <div class="layer-title">&#x1F3A2; API 层</div>
+      <div class="layer-items">Express Router &mdash; <code>sources</code> <code>collect</code> <code>generate</code> <code>settings</code> <code>logs</code></div>
+    </div>
+    <div class="arch-layer">
+      <div class="layer-title">&#x2699; 处理层 (Pipeline)</div>
+      <div class="layer-items">deduplicate &#x2192; clean &#x2192; split &#x2192; classify+extract &#x2192; deduplicate</div>
+    </div>
+    <div class="arch-layer">
+      <div class="layer-title">&#x1F4E5; 采集层</div>
+      <div class="layer-items">6 个 Adapter + 6 个 Parser &mdash; 多平台消息采集</div>
+    </div>
+    <div class="arch-layer">
+      <div class="layer-title">&#x1F4BE; 持久层</div>
+      <div class="layer-items">SQLite 7 张表 + WAL + SHA256 知识缓存 + BGE-M3 Embedding</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DIRECTORY STRUCTURE ==================== -->
+<h2>2. 项目文件结构</h2>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><span class="icon">&#x1F4C1;</span> Server 核心源码</div>
+    <div class="file-tree">
+      <span class="dir">server/src/</span><br>
+      &nbsp;&nbsp;<span class="key-file">index.ts</span> &mdash; 入口，Express 启动，路由注册<br>
+      <span class="dir">&nbsp;&nbsp;db/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="key-file">index.ts</span> &mdash; better-sqlite3 连接, WAL<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">schema.ts</span> &mdash; 7 张表 DDL<br>
+      <span class="dir">&nbsp;&nbsp;routes/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="key-file">collect.ts</span> &mdash; POST /api/collect 采集入口<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="key-file">generate.ts</span> &mdash; POST /api/generate 生成入口<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">sources.ts</span> &mdash; 数据源 CRUD<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">settings.ts</span> &mdash; 设置 + LLM 测试<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">logs.ts</span> &mdash; 日志查看<br>
+      <span class="dir">&nbsp;&nbsp;adapters/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">DoubaoAdapter.ts</span> <span class="file">KimiAdapter.ts</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">OpenCodeAdapter.ts</span> <span class="file">TraeAdapter</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">WorkBuddyAdapter.ts</span> <span class="file">ZCodeAdapter.ts</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">LogFileAdapter.ts</span> (通用文件)<br>
+      <span class="dir">&nbsp;&nbsp;parsers/</span> &mdash; 6 个解析器 (每平台一个)<br>
+      <span class="dir">&nbsp;&nbsp;processors/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="key-file">pipeline.ts</span> &mdash; 处理流水线编排<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="key-file">deduplicator.ts</span> &mdash; 两层去重<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="key-file">classify-extract.ts</span> &mdash; LLM 分类+抽取<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">cleaner.ts</span> <span class="file">splitter.ts</span><br>
+      <span class="dir">&nbsp;&nbsp;output/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="key-file">qa-generator.ts</span> &mdash; QA 对生成<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">word-renderer.ts</span> &mdash; Word 渲染<br>
+      <span class="dir">&nbsp;&nbsp;services/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">embeddings.ts</span> &mdash; BGE-M3 Embedding<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">cache.ts</span> &mdash; SHA256 知识缓存<br>
+      <span class="dir">&nbsp;&nbsp;utils/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">logger.ts</span> &mdash; 多模块日志系统<br>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="icon">&#x1F4CA;</span> 数据层结构</div>
+    <table>
+      <tr><th>表名</th><th>用途</th><th>关键字段</th></tr>
+      <tr><td><code>sources</code></td><td>数据源配置</td><td>id, platform, type, file_path</td></tr>
+      <tr><td><code>conversations</code></td><td>对话记录</td><td>source_id, platform, message_count</td></tr>
+      <tr><td><code>messages</code></td><td>原始消息</td><td>role, content, timestamp, model</td></tr>
+      <tr><td><code>knowledge_fragments</code></td><td>知识片段</td><td>content, domains, embedding(BLOB)</td></tr>
+      <tr><td><code>qa_pairs</code></td><td>QA 对</td><td>question, answer, importance</td></tr>
+      <tr><td><code>settings</code></td><td>KV 配置</td><td>key, value</td></tr>
+      <tr><td><code>knowledge_cache</code></td><td>增量缓存</td><td>content_hash(SHA256)</td></tr>
+    </table>
+    <p style="margin-top:0.8rem;font-size:0.8rem;color:var(--muted);">
+      索引: 4 个 (<code>messages</code> 表, <code>qa_pairs</code> 表)
+    </p>
+  </div>
+</div>
+
+<!-- ==================== DATA FLOW ==================== -->
+<h2>3. 数据处理流水线 (Pipeline)</h2>
+
+<div class="card" style="margin-bottom:1rem;">
+  <div class="pipeline">
+    <div class="step">
+      <div class="step-name">&#x1F4E5; 采集</div>
+      <div class="step-desc">Adapter → Parser</div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step">
+      <div class="step-name">&#x1F6AB; 去重</div>
+      <div class="step-desc">精确 + Embedding</div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step">
+      <div class="step-name">&#x1F9F9; 清洗</div>
+      <div class="step-desc">系统提示 + MD 标记</div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step">
+      <div class="step-name">&#x2702; 切分</div>
+      <div class="step-desc">SessionId + 时间间隔</div>
+    </div>
+    <div class="step-arrow">→</div>
+    <<div class="step" style="border-color: var(--green); background: rgba(63,185,80,0.05);">
+      <div class="step-name">&#x1F9E0; 分类+抽取</div>
+      <div class="step-desc">LLM 批量并发</div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step">
+      <div class="step-name">&#x1F504; 片段去重</div>
+      <div class="step-desc">Embedding 0.85</div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step">
+      <div class="step-name">&#x1F4AC; QA 生成</div>
+      <div class="step-desc">LLM 批量并发</div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step">
+      <div class="step-name">&#x1F4C4; Word 渲染</div>
+      <div class="step-desc">docx 库</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-3">
+  <div class="card">
+    <div class="card-header"><span class="icon">&#x26A1;</span> 去重策略 (两层)</div>
+    <ul>
+      <li><strong>第一层:</strong> 精确 string match + 保留最长版本</li>
+      <li><strong>第二层:</strong> BGE-M3 Embedding 余弦相似度 &gt; 0.92</li>
+      <li><strong>回退:</strong> Jaccard 相似度 &gt; 0.85</li>
+      <li>文本截断 500 字，batch=8</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="icon">&#x1F9E0;</span> LLM 调用优化</div>
+    <ul>
+      <li>分类+抽取 合并为单次调用</li>
+      <li>批量: 3 会话 / prompt, 并发 5</li>
+      <li>QA 生成: 5 片段 / prompt, 并发 5</li>
+      <li>SHA256 缓存 + 30 天过期</li>
+      <li>temperature: 0.3 (分类) / 0.5 (QA)</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="icon">&#x1F504;</span> 片段去重</div>
+    <ul>
+      <li>Embedding 相似度 &gt; 0.85 合并</li>
+      <li>保留最长内容，合并领域标签</li>
+      <li>合并 sourceMessageIds</li>
+      <li>回退: Jaccard &gt; 0.85</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== CLASSIFICATION & PRIORITY ==================== -->
+<h2>4. 领域分类 &amp; 重要性评估</h2>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><span class="icon">&#x1F3F7;</span> 8 个领域</div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.3rem;">
+      <span class="badge badge-blue">编程</span>
+      <span class="badge badge-purple">设计</span>
+      <span class="badge badge-green">写作</span>
+      <span class="badge badge-orange">科研</span>
+      <span class="badge badge-blue">数学</span>
+      <span class="badge badge-green">语言学习</span>
+      <span class="badge badge-purple">工具使用</span>
+      <span class="badge badge-orange">其他</span>
+    </div>
+    <p style="margin-top:0.8rem;font-size:0.8rem;color:var(--muted);">
+      由 LLM 在 classify-extract 阶段分配，支持多标签。域值经过 validateDomains() 校验。
+    </p>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="icon">&#x2B50;</span> 重要性 (importance)</div>
+    <div style="display:flex;gap:1rem;">
+      <div>
+        <div style="font-weight:600;color:var(--red);">high</div>
+        <div class="bar"><div class="bar-fill orange" style="width:30%"></div></div>
+      </div>
+      <div>
+        <div style="font-weight:600;color:var(--orange);">medium</div>
+        <div class="bar"><div class="bar-fill blue" style="width:50%"></div></div>
+      </div>
+      <div>
+        <div style="font-weight:600;color:var(--muted);">low</div>
+        <div class="bar"><div class="bar-fill green" style="width:20%"></div></div>
+      </div>
+    </div>
+    <p style="margin-top:0.8rem;font-size:0.8rem;color:var(--muted);">
+      当前由 LLM 按照"知识含量"主观判断。这是你引入优先策略的<span class="hotspot" data-tip="当前全靠 LLM 主观判断，缺少量化指标">切入点</span>。
+    </p>
+  </div>
+</div>
+
+<!-- ==================== OPTIMIZATION HOTSPOTS ==================== -->
+<h2>5. &#x1F525; 优化切入点 (Hotspots)</h2>
+
+<div class="card" style="margin-bottom:1rem; border-color: var(--red); border-left: 4px solid var(--red);">
+  <div class="card-header" style="color: var(--red);"><span class="icon">&#x1F4CD;</span> 切入点 1: 消息相似度计算 (重复程度优先)</div>
+  <table>
+    <tr>
+      <th style="width:140px;">位置</th>
+      <td><code>server/src/processors/deduplicator.ts:41</code></td>
+    </tr>
+    <tr>
+      <th>现有能力</th>
+      <td>已有 BGE-M3 Embedding + cosineSimilarity() 函数，已有 findSimilarGroups() 工具</td>
+    </tr>
+    <tr>
+      <th>需要新增</th>
+      <td>
+        <ul>
+          <li>对所有待处理的 <strong>user messages</strong> 计算 embeddings</li>
+          <li>计算两两余弦相似度，得到每个消息的 <strong>重复度分数</strong>（被多少其他消息高相似度关联）</li>
+          <li>引入相似度阈值（建议 0.80 作为"高度相似"线）</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <th>难度</th>
+      <td><span class="badge badge-green">低 &mdash; 基础设施已齐全</span></td>
+    </tr>
+  </table>
+</div>
+
+<div class="card" style="margin-bottom:1rem; border-color: var(--orange); border-left: 4px solid var(--orange);">
+  <div class="card-header" style="color: var(--orange);"><span class="icon">&#x1F4CD;</span> 切入点 2: 消息间联系程度计算</div>
+  <table>
+    <tr>
+      <th style="width:140px;">位置</th>
+      <td><code>server/src/processors/classify-extract.ts:40</code> (classifyAndExtract 阶段)</td>
+    </tr>
+    <tr>
+      <th>现有能力</th>
+      <td>LLM 已分配领域标签 (domains[])，消息已按 session 分组</td>
+    </tr>
+    <tr>
+      <th>需要新增</th>
+      <td>
+        <ul>
+          <li>统计每个消息在多少个 <strong>不同会话</strong> 中出现过相似内容</li>
+          <li>统计每个消息的领域标签与其他消息的重合度</li>
+          <li>构建消息-消息关系图，用 <strong>pagerank</strong> 或类似算法计算"中心度"</li>
+          <li>联系越多的消息 = 用户越重视的跨主题核心问题</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <th>难度</th>
+      <td><span class="badge badge-orange">中 &mdash; 需要新增图算法模块</span></td>
+    </tr>
+  </table>
+</div>
+
+<div class="card" style="margin-bottom:1rem; border-color: var(--accent); border-left: 4px solid var(--accent);">
+  <div class="card-header" style="color: var(--accent);"><span class="icon">&#x1F4CD;</span> 切入点 3: 每日 30 条限制 + 优先策略</div>
+  <table>
+    <tr>
+      <th style="width:140px;">位置</th>
+      <td><code>server/src/routes/generate.ts:44-58</code> (消息查询阶段)</td>
+    </tr>
+    <tr>
+      <th>需要新增</th>
+      <td>
+        <ul>
+          <li>在 <code>generate.ts</code> 中新增 <code>priorityRanker.ts</code> 模块</li>
+          <li>查询当天所有消息后，计算每条消息的 <strong>优先级总分</strong></li>
+          <li>公式: <code>score = w1 × 重复度 + w2 × 联系度</code></li>
+          <li>按 score 降序排列，取前 30 条</li>
+          <li>只将这 30 条送入 pipeline 处理</li>
+          <li>在 response 中告知用户排名情况</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <th>难度</th>
+      <td><span class="badge badge-orange">中 &mdash; 依赖前两个切入点</span></td>
+    </tr>
+  </table>
+</div>
+
+<div class="card" style="margin-bottom:1rem; border-color: var(--purple); border-left: 4px solid var(--purple);">
+  <div class="card-header" style="color: var(--purple);"><span class="icon">&#x1F4CD;</span> 切入点 4: DeepSeek API → 自建开源模型</div>
+  <table>
+    <tr>
+      <th style="width:140px;">涉及文件</th>
+      <td>
+        <code>server/src/processors/classify-extract.ts:294</code> (callLLM)<br>
+        <code>server/src/output/qa-generator.ts:189</code> (callLLM)<br>
+        <code>server/src/routes/settings.ts:113</code> (test-llm)
+      </td>
+    </tr>
+    <tr>
+      <th>现状</th>
+      <td>3 处直接调用 OpenAI 兼容 API (<code>fetch</code> 到 <code>/v1/chat/completions</code>)，无统一封装</td>
+    </tr>
+    <tr>
+      <th>需要改造</th>
+      <td>
+        <ul>
+          <li><strong>抽取统一 LLM 服务层</strong> <code>server/src/services/llm.ts</code></li>
+          <li>同时支持云端 API 和本地模型 (如 Ollama/vLLM)</li>
+          <li>修改 <code>.env</code> 和 <code>settings.ts</code> 支持双模式切换</li>
+          <li>推荐开源模型: Qwen3-8B / LLaMA-4-8B (分类+抽取+QA 任务)</li>
+          <li>本地部署工具: Ollama / vLLM / LM Studio</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <th>难度</th>
+      <td><span class="badge badge-purple">高 &mdash; 涉及架构重构 + 运维</span></td>
+    </tr>
+  </table>
+</div>
+
+<!-- ==================== FILE DEPENDENCY MAP ==================== -->
+<h2>6. 核心模块依赖关系</h2>
+
+<div class="card">
+<pre style="font-family: Consolas, monospace; font-size:0.8rem; line-height:1.8; color:var(--text);">
+<span style="color:var(--accent);">index.ts</span> (Express 入口)
+  ├─ <span style="color:var(--orange);">routes/generate.ts</span> (文档生成入口)
+  │    ├─ <span style="color:var(--green);">processors/pipeline.ts</span> (流水线编排)
+  │    │    ├─ <span style="color:var(--muted);">cleaner.ts</span> (清洗)
+  │    │    ├─ <span style="color:var(--muted);">splitter.ts</span> (切分)
+  │    │    ├─ <span style="color:var(--green);">classify-extract.ts</span> (分类+抽取) ← <span style="color:var(--red);">调 LLM</span>
+  │    │    │    └─ <span style="color:var(--green);">services/cache.ts</span> (SHA256 缓存)
+  │    │    └─ <span style="color:var(--green);">deduplicator.ts</span> (去重) ← <span style="color:var(--purple);">调 BGE-M3</span>
+  │    │         └─ <span style="color:var(--green);">services/embeddings.ts</span> (BGE-M3)
+  │    ├─ <span style="color:var(--green);">output/qa-generator.ts</span> (QA 生成) ← <span style="color:var(--red);">调 LLM</span>
+  │    └─ <span style="color:var(--muted);">output/word-renderer.ts</span> (Word 渲染)
+  ├─ <span style="color:var(--orange);">routes/collect.ts</span> (采集入口)
+  │    ├─ adapters/*.ts (多个平台)
+  │    └─ parsers/*.ts (多个解析器)
+  ├─ <span style="color:var(--muted);">db/index.ts</span> (better-sqlite3)
+  │    └─ <span style="color:var(--muted);">db/schema.ts</span> (DDL)
+  └─ <span style="color:var(--muted);">utils/logger.ts</span> (日志系统)
+</pre>
+<p style="margin-top:0.8rem; font-size:0.75rem; color:var(--muted);">
+  <span style="color:var(--red);">红色</span> = 调用 LLM API &nbsp;&nbsp;
+  <span style="color:var(--purple);">紫色</span> = 调用 Embedding 模型 &nbsp;&nbsp;
+  <span style="color:var(--accent);">蓝色</span> = 入口文件 &nbsp;&nbsp;
+  <span style="color:var(--green);">绿色</span> = 核心模块
+</p>
+</div>
+
+<!-- ==================== IMPLEMENTATION PLAN ==================== -->
+<h2>7. &#x1F4CB; 实施路线图 (推荐顺序)</h2>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><span class="icon">1</span> 抽取 LLM 服务层</div>
+    <p style="font-size:0.85rem;color:var(--muted);">
+      新增 <code>server/src/services/llm.ts</code>，统一 <code>chatCompletion()</code> 接口，同时支持云端 API (DeepSeek) 和本地模型 (Ollama)。3 处调用点改为引用此模块。
+    </p>
+    <div style="margin-top:0.5rem;">
+      <span class="badge badge-purple">优先级: 高 (前置依赖)</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="icon">2</span> 消息相似度 + 联系度计算</div>
+    <p style="font-size:0.85rem;color:var(--muted);">
+      新增 <code>server/src/services/priority-scorer.ts</code>，利用现有 BGE-M3 + domains 标签，计算每个消息的重复度分数和联系度分数。
+    </p>
+    <div style="margin-top:0.5rem;">
+      <span class="badge badge-orange">优先级: 高</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="icon">3</span> 每日 30 条限制 + 优先排序</div>
+    <p style="font-size:0.85rem;color:var(--muted);">
+      修改 <code>generate.ts</code>: 查询消息 → 计算优先级分数 → 取 Top 30 → 送入 pipeline。新增 <code>qa_pairs.rank_score</code> 字段记录分数。
+    </p>
+    <div style="margin-top:0.5rem;">
+      <span class="badge badge-blue">优先级: 中</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="icon">4</span> 自建模型部署</div>
+    <p style="font-size:0.85rem;color:var(--muted);">
+      在本地或服务器部署 Ollama + Qwen3-8B，通过 LLM 服务层切换，先 A/B 测试对比效果再全面切换。
+    </p>
+    <div style="margin-top:0.5rem;">
+      <span class="badge badge-green">优先级: 低 (可延后)</span>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== LLM CALL STATS ==================== -->
+<h2>8. LLM 调用统计</h2>
+
+<div class="card">
+  <table>
+    <tr>
+      <th>调用位置</th>
+      <th>类型</th>
+      <th>每会话 Token</th>
+      <th>并发</th>
+      <th>批量化</th>
+      <th>有缓存?</th>
+    </tr>
+    <tr>
+      <td><code>classify-extract.ts:294</code></td>
+      <td>分类+抽取</td>
+      <td>~2000</td>
+      <td>5 并发</td>
+      <td>3 会话/prompt</td>
+      <td><span class="badge badge-green">SHA256</span></td>
+    </tr>
+    <tr>
+      <td><code>qa-generator.ts:189</code></td>
+      <td>QA 对生成</td>
+      <td>~600/片段</td>
+      <td>5 并发</td>
+      <td>5 片段/prompt</td>
+      <td><span class="badge badge-orange">通过缓存</span></td>
+    </tr>
+    <tr>
+      <td><code>settings.ts:113</code></td>
+      <td>连接测试</td>
+      <td>~10</td>
+      <td>-</td>
+      <td>-</td>
+      <td><span class="badge badge-orange">无</span></td>
+    </tr>
+  </table>
+</div>
+
+</div>
+</body>
+</html>

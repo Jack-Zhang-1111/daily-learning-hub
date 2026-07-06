@@ -1,0 +1,14 @@
+# Runtime data
+data/
+
+# Log files
+logs/
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment
+.env

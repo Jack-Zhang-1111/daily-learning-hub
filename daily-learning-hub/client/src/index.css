@@ -1,0 +1,186 @@
+@import "tailwindcss";
+
+/* ============================================================
+   全局色彩体系 — 深色暗黑科技风（匹配度重构版）
+   ============================================================ */
+
+@theme {
+  /* --- 三大模块主色（感知亮度对齐 L≈60%±3%） --- */
+  --color-tab-cyan:   #00d4d4;   /* 工作台 - 冰湖青 */
+  --color-tab-purple: #b370ff;   /* 设置   - 极光紫 */
+  --color-tab-orange: #ffaa33;   /* 我的   - 暖星橙 */
+
+  /* --- 面板容器（等差亮度阶梯：+4.5%/级）--- */
+  --color-panel-primary:   #1e2d5a;   /* 主面板容器底色 L≈17% */
+  --color-panel-secondary: #162346;   /* 次级面板/侧边栏底色 L≈12.5% */
+  --color-panel-tertiary:  #0e1a32;   /* 三级面板/数据源区域 L≈8% */
+  --color-input-bg:        #081222;   /* 输入框/下拉框底色 L≈4% */
+
+  /* --- 面板边框（取对应主色 12%）--- */
+  --color-border-primary:   rgba(30, 45, 90, 0.35);
+  --color-border-secondary: rgba(22, 35, 70, 0.3);
+  --color-border-cyan:      rgba(0, 212, 212, 0.12);
+  --color-border-purple:    rgba(179, 112, 255, 0.12);
+  --color-border-orange:    rgba(255, 170, 51, 0.12);
+
+  /* --- 文字层级（对比度达标）--- */
+  --color-title:    #f0f4fb;   /* 主标题 亮白 15:1 */
+  --color-label:    #c8d4ea;   /* 二级标签 7:1 */
+  --color-hint:     #8a9bb8;   /* 辅助提示 4.6:1 */
+  --color-inactive: #6b7a9a;   /* 未选中Tab/弱化文字 */
+
+  /* --- 功能色（与主色协调）--- */
+  --color-success: #2dd4a0;
+  --color-danger:  #ff5a5a;
+  --color-warning: #ffbe2a;
+
+  /* --- 发光色（统一 0.25，克制）--- */
+  --color-glow-cyan:   rgba(0, 212, 212, 0.25);
+  --color-glow-purple: rgba(179, 112, 255, 0.25);
+  --color-glow-orange: rgba(255, 170, 51, 0.25);
+}
+
+:root {
+  /* --- 模块主色 --- */
+  --tab-cyan:   #00d4d4;
+  --tab-purple: #b370ff;
+  --tab-orange: #ffaa33;
+
+  /* --- 面板容器底色（等差亮度阶梯）--- */
+  --panel-primary:   #1e2d5a;
+  --panel-secondary: #162346;
+  --panel-tertiary:  #0e1a32;
+  --input-bg:        #081222;
+
+  /* --- 面板边框 --- */
+  --border-primary:   rgba(30, 45, 90, 0.35);
+  --border-secondary: rgba(22, 35, 70, 0.3);
+  --border-cyan:      rgba(0, 212, 212, 0.12);
+  --border-purple:    rgba(179, 112, 255, 0.12);
+  --border-orange:    rgba(255, 170, 51, 0.12);
+
+  /* --- 文字层级（三级对比度阶梯）--- */
+  --title:    #f0f4fb;
+  --label:    #c8d4ea;
+  --hint:     #8a9bb8;
+  --inactive: #6b7a9a;
+
+  /* --- 功能色 --- */
+  --success: #2dd4a0;
+  --danger:  #ff5a5a;
+  --warning: #ffbe2a;
+
+  /* --- 发光 --- */
+  --glow-cyan:   rgba(0, 212, 212, 0.25);
+  --glow-purple: rgba(179, 112, 255, 0.25);
+  --glow-orange: rgba(255, 170, 51, 0.25);
+
+  /* --- 圆角 --- */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+
+  /* --- 阴影 --- */
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.5);
+  --shadow-hover: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(179,112,255,0.15);
+  --transition: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================================
+   全局重置
+   ============================================================ */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: transparent;           /* 透出星空视频背景 */
+  color: var(--title);
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100vh;
+  width: 100%;
+}
+
+/* ============================================================
+   滚动条 — 主题色
+   ============================================================ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--panel-secondary); }
+::-webkit-scrollbar-thumb { background: var(--border-cyan); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--tab-cyan); }
+
+/* ============================================================
+   动画定义
+   ============================================================ */
+
+/* --- 扫描线 --- */
+@keyframes scan-line {
+  0%   { left: 0%;   opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+.animate-scan-line {
+  animation: scan-line 4s ease-in-out infinite;
+}
+
+/* --- 脉冲发光（通用）--- */
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 8px var(--glow-cyan); }
+  50%      { box-shadow: 0 0 24px var(--glow-cyan); }
+}
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* --- 涟漪扩散 --- */
+.ripple-effect {
+  position: relative;
+  overflow: hidden;
+}
+.ripple-effect::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 0; height: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  transform: translate(-50%, -50%);
+  transition: width 0.6s, height 0.6s, opacity 0.6s;
+}
+.ripple-effect:active::after {
+  width: 300px; height: 300px;
+  opacity: 0;
+}
+
+/* --- Tab 切页淡入上移 --- */
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in-up {
+  animation: fade-in-up 0.4s ease-out;
+}
+
+/* --- 淡入/淡出（加载动画用）--- */
+@keyframes fade-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* --- Modal 弹窗动画 --- */
+@keyframes modal-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes modal-scale-in {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
